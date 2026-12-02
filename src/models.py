@@ -1,4 +1,4 @@
-from typing import Dict
+from typing import Any, Dict, List, Type as TypingType
 from pydantic import BaseModel, ConfigDict, create_model
 import json
 
@@ -21,7 +21,7 @@ class Definition(BaseModel):
     returns: Type
 
 
-def load_def(path):
+def load_def(path: str) -> List[Definition]:
     with open(path, encoding="utf-8") as file:
         defs = json.load(file)
     if not isinstance(defs, list):
@@ -30,7 +30,7 @@ def load_def(path):
     return [Definition.model_validate(item) for item in defs]
 
 
-def load_prompts(path):
+def load_prompts(path: str) -> List[Calling]:
     with open(path, encoding="utf-8") as fd:
         prompts = json.load(fd)
     if not isinstance(prompts, list):
@@ -39,7 +39,7 @@ def load_prompts(path):
     return [Calling.model_validate(item) for item in prompts]
 
 
-TYPES = {
+TYPES: Dict[str, TypingType[Any]] = {
     "string": str,
     "integer": int,
     "number": float,
@@ -47,8 +47,8 @@ TYPES = {
 }
 
 
-def build_model(definition: Definition):
-    params = {}
+def build_model(definition: Definition) -> TypingType[BaseModel]:
+    params: Dict[str, Any] = {}
 
     for name, parameter in definition.parameters.items():
         python_type = TYPES[parameter.type]
@@ -62,7 +62,10 @@ def build_model(definition: Definition):
     )
 
 
-def check_generated_call(call: dict, argument_models) -> None:
+def check_generated_call(
+    call: Dict[str, Any],
+    argument_models: Dict[str, TypingType[BaseModel]],
+) -> None:
     name = call.get("name")
 
     if name not in argument_models:

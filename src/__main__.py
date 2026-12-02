@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+from typing import Any, Dict, List
 from .models import load_def, load_prompts
 from .parse import Parse
 from .vocab_mapping import vocab_mapping
@@ -14,7 +15,7 @@ from .constrained_decoding import (
 )
 
 
-def write_results(path: str, results: list) -> None:
+def write_results(path: str, results: List[Dict[str, Any]]) -> None:
     folder = os.path.dirname(path)
     if folder:
         os.makedirs(folder, exist_ok=True)
@@ -30,9 +31,9 @@ def main() -> int:
     # we use arg_parser instead of using hard coded paths :)
     try:
         definitions = load_def(arg_parser.args.functions_definition)
-        prompts = load_prompts(arg_parser.args.input)
+        loaded_prompts = load_prompts(arg_parser.args.input)
         predefined_functions = [definition.name for definition in definitions]
-        prompts = [item.prompt for item in prompts]
+        prompts = [item.prompt for item in loaded_prompts]
     except (ValueError, OSError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
@@ -50,7 +51,7 @@ def main() -> int:
 
     # NOTE: a list to store the results so we can print them to
     # the output file
-    results = []
+    results: List[Dict[str, Any]] = []
 
     for prompt in prompts:
         full_prompt = build_prompt(prompt, definitions)

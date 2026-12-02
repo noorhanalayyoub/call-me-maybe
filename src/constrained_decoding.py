@@ -1,9 +1,14 @@
 import json
 import re
+from typing import Any, Dict, List, Optional, Set
+
+from .models import Definition  # adjust to the module that defines Definition
 
 
-def answer_checking(model, full_prompt, id_to_token, token_to_id,
-                    predefined_functions):
+def answer_checking(model: Any, full_prompt: str,
+                    id_to_token: Dict[int, str],
+                    token_to_id: Dict[str, int],
+                    predefined_functions: List[str]) -> Optional[str]:
     answer = ""
     input_ids = model.encode(full_prompt)[0].tolist()
     for _ in range(30):
@@ -11,7 +16,7 @@ def answer_checking(model, full_prompt, id_to_token, token_to_id,
             return answer
 
         values = model.get_logits_from_input_ids(input_ids)
-        allowed_tokens = []
+        allowed_tokens: List[int] = []
 
         for function in predefined_functions:
             if not function.startswith(answer):
@@ -34,7 +39,7 @@ def answer_checking(model, full_prompt, id_to_token, token_to_id,
     return answer if answer in predefined_functions else None
 
 
-def build_number_vocab(token_to_id):
+def build_number_vocab(token_to_id: Dict[str, int]) -> Dict[str, Any]:
     digit_ids = {
         tid for tok, tid in token_to_id.items()
         if re.fullmatch(r"[0-9]+", tok)
@@ -51,7 +56,9 @@ def build_number_vocab(token_to_id):
     }
 
 
-def generate_number(model, input_ids, nv, id_to_token, is_int, max_len=15):
+def generate_number(model: Any, input_ids: List[int], nv: Dict[str, Any],
+                    id_to_token: Dict[int, str], is_int: bool,
+                    max_len: int = 15) -> str:
     text = ""
     for _ in range(max_len):
         logits = model.get_logits_from_input_ids(input_ids)
@@ -78,8 +85,9 @@ def generate_number(model, input_ids, nv, id_to_token, is_int, max_len=15):
     return text.rstrip(".")
 
 
-def build_string_vocab(token_to_id):
-    content, closers = set(), set()
+def build_string_vocab(token_to_id: Dict[str, int]) -> Dict[str, Set[int]]:
+    content: Set[int] = set()
+    closers: Set[int] = set()
     for tok, tid in token_to_id.items():
         text = tok.replace("Ġ", " ")
         if not text:
@@ -93,8 +101,9 @@ def build_string_vocab(token_to_id):
     return {"content": content, "closers": closers}
 
 
-def generate_string(model, input_ids, sv, max_len=40):
-    chosen = []
+def generate_string(model: Any, input_ids: List[int],
+                    sv: Dict[str, Set[int]], max_len: int = 40) -> str:
+    chosen: List[int] = []
     for _ in range(max_len):
         logits = model.get_logits_from_input_ids(input_ids)
         best_content = max(sv["content"], key=lambda t: logits[t])
@@ -106,15 +115,17 @@ def generate_string(model, input_ids, sv, max_len=40):
         chosen.append(best_content)
         input_ids.append(best_content)
 
-    return model.decode(chosen) if chosen else ""
+    return str(model.decode(chosen)) if chosen else ""
 
 
-def generate_boolean(model, input_ids, token_to_id, id_to_token):
+def generate_boolean(model: Any, input_ids: List[int],
+                     token_to_id: Dict[str, int],
+                     id_to_token: Dict[int, str]) -> bool:
     options = ["true", "false"]
     text = ""
     while text not in options:
         logits = model.get_logits_from_input_ids(input_ids)
-        allowed = []
+        allowed: List[int] = []
         for word in options:
             if not word.startswith(text):
                 continue
@@ -134,10 +145,12 @@ def generate_boolean(model, input_ids, token_to_id, id_to_token):
     return text == "true"
 
 
-def fill_params(model, base_text, definition, nv, sv,
-                token_to_id, id_to_token):
+def fill_params(model: Any, base_text: str, definition: Definition,
+                nv: Dict[str, Any], sv: Dict[str, Set[int]],
+                token_to_id: Dict[str, int],
+                id_to_token: Dict[int, str]) -> Dict[str, Any]:
     text = base_text + "{"
-    values = {}
+    values: Dict[str, Any] = {}
 
     for i, (name, param) in enumerate(definition.parameters.items()):
         text += ("" if i == 0 else ", ") + json.dumps(name) + ": "
@@ -149,6 +162,7 @@ def fill_params(model, base_text, definition, nv, sv,
 
         ids = model.encode(text)[0].tolist()
 
+        value: Any
         if param.type in ("integer", "number"):
             raw = generate_number(model, ids, nv, id_to_token,
                                   is_int=(param.type == "integer"))
@@ -166,7 +180,7 @@ def fill_params(model, base_text, definition, nv, sv,
     return values
 
 
-def build_prompt(user_prompt, functions_defs):
+def build_prompt(user_prompt: str, functions_defs: List[Definition]) -> str:
     lines = [
         "You pick the function that best answers a request.",
         "Available functions:",
