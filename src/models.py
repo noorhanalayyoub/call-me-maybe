@@ -1,7 +1,7 @@
 from typing import Dict
 from pydantic import BaseModel, ConfigDict, create_model
 import json
-import argparse
+
 
 class Calling(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -55,7 +55,12 @@ def build_model(definition: Definition):
 
         params[name] = (python_type, ...)
 
-    return create_model(f"{definition.name.title()}Arguments",__config__=ConfigDict(extra="forbid"), **params,)
+    return create_model(
+        f"{definition.name.title()}Arguments",
+        __config__=ConfigDict(extra="forbid"),
+        **params,
+    )
+
 
 def check_generated_call(call: dict, argument_models) -> None:
     name = call.get("name")
@@ -64,4 +69,3 @@ def check_generated_call(call: dict, argument_models) -> None:
         raise ValueError(f"Unknown function: {name!r}")
 
     argument_models[name].model_validate(call.get("arguments", {}))
-

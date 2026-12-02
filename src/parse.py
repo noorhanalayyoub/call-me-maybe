@@ -1,5 +1,4 @@
 import argparse
-import json
 
 
 class Parse:
@@ -18,10 +17,3 @@ class Parse:
             default="data/output/function_calling_results.json",
         )
         self.args = self.parser.parse_args()
-
-        def check_for_valid_json(self, file_path):
-            try:
-                with open(file_path, encoding="utf-8") as fd:
-                    json.load(fd)
-            except (json.JSONDecodeError, OSError) as e:
-                print(f"{file_path}: {e}")
