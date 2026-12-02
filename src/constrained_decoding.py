@@ -2,7 +2,7 @@ import json
 import re
 from typing import Any, Dict, List, Optional, Set
 
-from .models import Definition  # adjust to the module that defines Definition
+from .models import Definition
 
 
 def answer_checking(model: Any, full_prompt: str,

@@ -5,7 +5,7 @@ from typing import Any, Dict, List
 from .models import load_def, load_prompts
 from .parse import Parse
 from .vocab_mapping import vocab_mapping
-from llm_sdk import Small_LLM_Model
+from llm_sdk import Small_LLM_Model  # type: ignore[attr-defined]
 from .constrained_decoding import (
     answer_checking,
     build_number_vocab,
@@ -24,11 +24,8 @@ def write_results(path: str, results: List[Dict[str, Any]]) -> None:
 
 
 def main() -> int:
-    # NOTE: arg_parser handles its own errors since it exists on its own
     arg_parser = Parse()
 
-    # NOTE: we get the definitions and the prompt from the files
-    # we use arg_parser instead of using hard coded paths :)
     try:
         definitions = load_def(arg_parser.args.functions_definition)
         loaded_prompts = load_prompts(arg_parser.args.input)
